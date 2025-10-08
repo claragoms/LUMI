@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUMI - Monitor de Consumo de Energia</title>
+    <style>
+        /* ==================================== */
+        /* CSS: Estilo da Página */
+        /* ==================================== */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #0056b3;
+            --background-start: #3e82f7;
+            --background-end: #1e3f8b;
+            --text-color: #ffffff;
+            --card-background: rgba(255, 255, 255, 0.1);
+            --input-bg: #ffffff;
+            --input-text: #333;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, var(--background-start), var(--background-end));
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+        }
+        header {
+            margin-bottom: 30px;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin: 0;
+        }
+        .subtitle {
+            font-size: 1.1em;
+            margin-top: 5px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: var(--card-background);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        .input-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .input-group label {
+            flex-basis: 50%;
+            font-size: 1em;
+        }
+        .input-group input {
+            flex-basis: 45%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            color: var(--input-text);
+            text-align: right;
+        }
+        button {
+            background-color: var(--warning-color);
+            color: #333;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #d8a204;
+        }
+        .result-title {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: var(--warning-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .result-title span {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        .result-item strong {
+            font-weight: bold;
+        }
+        .bandeira {
+            background-color: #c0392b;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        .bandeira span {
+            color: var(--warning-color);
+        }
+        .details h2 {
+            font-size: 1.3em;
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+        .details-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+        .graph-container {
+            margin-top: 20px;
+        }
+        .chart-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            text-align: left;
+            position: relative;
+            height: 30px;
+        }
+        .chart-bar-fill {
+            height: 100%;
+            background-color: var(--success-color);
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            font-weight: bold;
+        }
+        .chart-label {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        .chart-percentage {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div style="font-size: 2em; margin-bottom: 5px;">💡</div>
+        <h1>LUMI - Monitor de Consumo de Energia</h1>
+        <p class="subtitle">Veja quanto o seu consumo diário pode custar no mês!</p>
+    </header>
+    <div class="card bandeira">
+        Bandeira Tarifária Atual: <span id="bandeira-status">Vermelha - Patamar 1</span> (Acres. R$ 0,0446 / kWh)
+    </div>
+    <div class="card">
+        <h2>Consumo Diário dos Eletrodomésticos (kW/h)</h2>
+        <div class="input-group"><label for="potencia_geladeira">Geladeira (W):</label><input type="number" id="potencia_geladeira" value="150" min="0"></div>
+        <div class="input-group"><label for="horas_geladeira">Horas/Dia (Geladeira):</label><input type="number" id="horas_geladeira" value="24" min="0" max="24"></div>
+        <hr style="border-color: rgba(255, 255, 255, 0.2); margin: 10px 0;">
+        <div class="input-group"><label for="potencia_chuveiro">Chuveiro (W):</label><input type="number" id="potencia_chuveiro" value="5500" min="0"></div>
+        <div class="input-group"><label for="horas_chuveiro">Horas/Dia (Chuveiro):</label><input type="number" id="horas_chuveiro" value="1" min="0" step="0.1"></div>
+        <hr style="border-color: rgba(255, 255, 255, 0.2); margin: 10px 0;">
+        <div class="input-group"><label for="potencia_ar">Ar-condicionado (W):</label><input type="number" id="potencia_ar" value="1000" min="0"></div>
+        <div class="input-group"><label for="horas_ar">Horas/Dia (Ar-cond.):</label><input type="number" id="horas_ar" value="4" min="0" max="24"></div>
+        <hr style="border-color: rgba(255, 255, 255, 0.2); margin: 10px 0;">
+        <div class="input-group"><label for="potencia_tv">TV (W):</label><input type="number" id="potencia_tv" value="100" min="0"></div>
+        <div class="input-group"><label for="horas_tv">Horas/Dia (TV):</label><input type="number" id="horas_tv" value="5" min="0" max="24"></div>
+        <hr style="border-color: rgba(255, 255, 255, 0.2); margin: 10px 0;">
+        <div class="input-group"><label for="potencia_lampada">Lâmpadas (W Total):</label><input type="number" id="potencia_lampada" value="150" min="0"></div>
+        <div class="input-group"><label for="horas_lampada">Horas/Dia (Lâmpadas):</label><input type="number" id="horas_lampada" value="6" min="0" max="24"></div>
+        <button onclick="calcularConsumo()">Calcular Consumo</button>
+    </div>
+    <div class="card" id="resultado-card" style="display: none;">
+        <h2 class="result-title"><span>💰</span> Resultado Mensal Estimado</h2>
+        <div class="result-item">Consumo total: <strong id="consumo-total">0.00 kWh</strong></div>
+        <div class="result-item" style="font-size: 1.5em; margin-bottom: 15px;">Custo total estimado: <strong id="custo-total" style="color: var(--warning-color);">R$ 0,00</strong></div>
+        <div class="details">
+            <h2>Detalhes da Conta</h2>
+            <div class="details-item">Tarifa (R$ 0,56048 / kWh): <span id="tarifa-base">R$ 0,00</span></div>
+            <div class="details-item">Acréscimo Bandeira Vermelha (R$ 0,0446 / kWh): <span id="acrescimo-bandeira">R$ 0,00</span></div>
+            <div class="details-item" style="border-top: 1px solid rgba(255, 255, 255, 0.3); padding-top: 5px; margin-top: 5px;">Custo Efetivo (R$ 0,60508 / kWh): <strong id="custo-efetivo">R$ 0,00</strong></div>
+            <p style="font-size: 0.85em; margin-top: 15px;">*Custos estimados antes de impostos e taxas da distribuidora.</p>
+        </div>
+        <div class="graph-container">
+            <h2>Distribuição de Consumo Mensal (kWh)</h2>
+            <div id="grafico-consumo"></div>
+        </div>
+    </div>
+</div>
+<script>
+const DIAS_DO_MES = 30;
+const TARIFA_BASE = 0.56048;
+const TARIFA_ADICIONAL_BANDEIRA = 0.0446;
+const TARIFA_EFETIVA = TARIFA_BASE + TARIFA_ADICIONAL_BANDEIRA;
+function calcularItem(potencia, horasDia) {
+    const consumoDiario_kWh = (potencia * horasDia) / 1000;
+    const consumoMensal_kWh = consumoDiario_kWh * DIAS_DO_MES;
+    const custoMensal_R = consumoMensal_kWh * TARIFA_EFETIVA;
+    return { consumo: consumoMensal_kWh, custo: custoMensal_R };
+}
+function calcularConsumo() {
+    const aparelhos = [
+        { nome: 'Geladeira', potenciaId: 'potencia_geladeira', horasId: 'horas_geladeira' },
+        { nome: 'Chuveiro', potenciaId: 'potencia_chuveiro', horasId: 'horas_chuveiro' },
+        { nome: 'Ar-condicionado', potenciaId: 'potencia_ar', horasId: 'horas_ar' },
+        { nome: 'TV', potenciaId: 'potencia_tv', horasId: 'horas_tv' },
+        { nome: 'Iluminação', potenciaId: 'potencia_lampada', horasId: 'horas_lampada' }
+    ];
+    let consumoTotal_kWh = 0;
+    let custoTotal_R = 0;
+    const consumosPorAparelho = [];
+    aparelhos.forEach(aparelho => {
+        const potencia = parseFloat(document.getElementById(aparelho.potenciaId).value) || 0;
+        const horasDia = parseFloat(document.getElementById(aparelho.horasId).value) || 0;
+        const resultado = calcularItem(potencia, horasDia);
+        consumoTotal_kWh += resultado.consumo;
+        custoTotal_R += resultado.custo;
+        consumosPorAparelho.push({ nome: aparelho.nome, consumo: resultado.consumo });
+    });
+    const custoBase = consumoTotal_kWh * TARIFA_BASE;
+    const acrescimoBandeira = consumoTotal_kWh * TARIFA_ADICIONAL_BANDEIRA;
+    document.getElementById('consumo-total').textContent = consumoTotal_kWh.toFixed(2).replace('.', ',') + ' kWh';
+    document.getElementById('custo-total').textContent = 'R$ ' + custoTotal_R.toFixed(2).replace('.', ',');
+    document.getElementById('tarifa-base').textContent = 'R$ ' + custoBase.toFixed(2).replace('.', ',');
+    document.getElementById('acrescimo-bandeira').textContent = 'R$ ' + acrescimoBandeira.toFixed(2).replace('.', ',');
+    document.getElementById('custo-efetivo').textContent = 'R$ ' + custoTotal_R.toFixed(2).replace('.', ',');
+    gerarGraficoConsumo(consumosPorAparelho, consumoTotal_kWh);
+    document.getElementById('resultado-card').style.display = 'block';
+}
+function gerarGraficoConsumo(dados, totalConsumo) {
+    const container = document.getElementById('grafico-consumo');
+    container.innerHTML = '';
+    const dadosOrdenados = dados.filter(d => d.consumo > 0.01).sort((a, b) => b.consumo - a.consumo);
+    dadosOrdenados.forEach(item => {
+        const porcentagem = (item.consumo / totalConsumo) * 100;
+        const cor = obterCorPorcentagem(porcentagem);
+        const barHTML = `<div class="chart-bar"><span class="chart-label">${item.nome}</span><div class="chart-bar-fill" style="width: ${porcentagem.toFixed(0)}%; background-color: ${cor};"></div><span class="chart-percentage">${porcentagem.toFixed(0)}% (${item.consumo.toFixed(1).replace('.', ',')} kWh)</span></div>`;
+        container.innerHTML += barHTML;
+    });
+}
+function obterCorPorcentagem(p) {
+    if (p > 50) return '#e74c3c';
+    if (p > 20) return '#f39c12';
+    return '#2ecc71';
+}
+window.onload = calcularConsumo;
+</script>
+</body>
+</html>
